@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Docker Task Tracker</title>
+  <style>
+    body { font-family: sans-serif; max-width: 500px; margin: 40px auto; padding: 0 16px; }
+    form { display: flex; gap: 8px; margin-bottom: 20px; }
+    input { flex: 1; padding: 8px; }
+    button { padding: 8px 14px; cursor: pointer; }
+    li { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #ddd; }
+  </style>
+</head>
+<body>
+  <h1>Task Tracker</h1>
+  <form id="task-form">
+    <input id="task-input" placeholder="Enter a new task..." required />
+    <button type="submit">Add</button>
+  </form>
+  <ul id="task-list"></ul>
+
+  <script>
+    const list = document.getElementById('task-list');
+    const form = document.getElementById('task-form');
+    const input = document.getElementById('task-input');
+
+    async function loadTasks() {
+      const res = await fetch('/api/tasks');
+      const tasks = await res.json();
+      list.innerHTML = '';
+      tasks.forEach((task) => {
+        const li = document.createElement('li');
+        const span = document.createElement('span');
+        span.textContent = task.title;
+        const btn = document.createElement('button');
+        btn.textContent = 'Delete';
+        btn.onclick = async () => {
+          await fetch(`/api/tasks/${task.id}`, { method: 'DELETE' });
+          loadTasks();
+        };
+        li.append(span, btn);
+        list.appendChild(li);
+      });
+    }
+
+    form.onsubmit = async (e) => {
+      e.preventDefault();
+      await fetch('/api/tasks', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title: input.value }),
+      });
+      input.value = '';
+      loadTasks();
+    };
+
+    loadTasks();
+  </script>
+</body>
+</html>
